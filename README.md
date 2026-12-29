@@ -79,7 +79,7 @@ make test-poly   # build + run tests under Poly/ML
 make all-tests   # both compilers + byte-identical output gate
 ```
 
-The suite (22 assertions) verifies against published vectors, including
+The suite (26 assertions) verifies against published vectors, including
 RFC 6979 Appendix A.2.5 (P-256/SHA-256 deterministic ECDSA) — expected
 values come from the RFC, not from this implementation.
 

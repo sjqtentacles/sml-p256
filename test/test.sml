@@ -222,6 +222,31 @@ struct
                      (not (P256.ecdsaVerify {publicKey = rfc_pub,
                                              message = rfc_msg,
                                              signatureDer = fromHex "30"}))
+
+      (* A P-256 signature is at most 72 bytes of DER; the RFC one is exactly
+         that, and a longer one is rejected without being decoded.  Decoding
+         the million-byte INTEGER below had not finished after 20 s of CPU
+         time, so without the length check the suite hangs here. *)
+      val () = checkInt "ecdsaVerify: accepted RFC signature is 72 bytes, the maximum"
+                        (72, String.size rfc_sigDer)
+      val huge_sigDer =
+        fromHex "30830F424802830F4240"
+        ^ CharVector.tabulate (1000000, fn _ => Char.chr 0x7F)
+        ^ fromHex "020101"
+      val () = check "ecdsaVerify: 1,000,013-byte signature -> false at once"
+                     (not (P256.ecdsaVerify {publicKey = rfc_pub,
+                                             message = rfc_msg,
+                                             signatureDer = huge_sigDer}))
+      val () = check "ecdsaVerify: same with a bad public key -> false at once"
+                     (not (P256.ecdsaVerify {publicKey = off_curve,
+                                             message = rfc_msg,
+                                             signatureDer = huge_sigDer}))
+      val rfc_sig73 = Asn1.encode (Asn1.Seq [Asn1.Int rfc_r,
+                        Asn1.Int (BigInt.add (rfc_s, bfromHex ("01" ^ String.concat (List.tabulate (32, fn _ => "00")))))])
+      val () = check "ecdsaVerify: out-of-range s (s + 2^256) -> false"
+                     (not (P256.ecdsaVerify {publicKey = rfc_pub,
+                                             message = rfc_msg,
+                                             signatureDer = rfc_sig73}))
     in
       ()
     end
